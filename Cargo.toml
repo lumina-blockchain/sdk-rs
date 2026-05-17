@@ -1,4 +1,12 @@
 [package]
-name = "lumina-sdk"
+name = "lumina-std"
 version = "0.1.0"
 edition = "2021"
+
+[dependencies]
+serde = { version = "1.0", default-features = false, features = ["derive"] }
+bech32 = { version = "0.9", default-features = false }
+hex = { version = "0.4", default-features = false }
+serde_json = { version = "1.0", default-features = false, features = ["alloc"] }
+lumina-macros = { path = "./macros" }
+wee_alloc = "0.4"
