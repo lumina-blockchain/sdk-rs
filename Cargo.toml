@@ -3,10 +3,29 @@ name = "lumina-std"
 version = "0.1.0"
 edition = "2021"
 
+[features]
+default = []
+client = [
+    "dep:lumina-crypto",
+    "dep:lumina-primitives",
+    "dep:reqwest",
+    "dep:tokio",
+]
+
 [dependencies]
 serde = { version = "1.0", default-features = false, features = ["derive"] }
 bech32 = { version = "0.9", default-features = false }
 hex = { version = "0.4", default-features = false }
 serde_json = { version = "1.0", default-features = false, features = ["alloc"] }
 lumina-macros = { path = "./macros" }
-wee_alloc = "0.4"
+wee_alloc = { version = "0.4", default-features = false }
+
+# Client-only optional dependencies
+lumina-crypto = { path = "../crates/crypto", optional = true }
+lumina-primitives = { path = "../crates/primitives", optional = true }
+reqwest = { workspace = true, optional = true }
+tokio = { workspace = true, optional = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["full"] }
+axum = { workspace = true }

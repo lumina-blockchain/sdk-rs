@@ -1,13 +1,19 @@
-#![no_std]
+#![cfg_attr(not(feature = "client"), no_std)]
 
+#[cfg(not(feature = "client"))]
 extern crate alloc;
 
 // Re-export basic alloc types so they are available in the contract
+#[cfg(not(feature = "client"))]
 pub use alloc::string::{String, ToString};
+#[cfg(not(feature = "client"))]
 pub use alloc::format;
+#[cfg(not(feature = "client"))]
 pub use alloc::vec::Vec;
+#[cfg(not(feature = "client"))]
 pub use alloc::vec;
 
+#[cfg(all(target_arch = "wasm32", not(feature = "client")))]
 #[global_allocator]
 static ALLOC: wee_alloc::WeeAlloc = wee_alloc::WeeAlloc::INIT;
 
@@ -15,15 +21,28 @@ static ALLOC: wee_alloc::WeeAlloc = wee_alloc::WeeAlloc::INIT;
 pub use lumina_macros::*;
 
 // --- Types ---
+#[cfg(not(feature = "client"))]
 #[derive(Clone, Copy, PartialEq, Eq, Debug, serde::Serialize, serde::Deserialize)]
 pub struct Address([u8; 20]);
 
+#[cfg(feature = "client")]
+pub use lumina_primitives::Address;
+
+#[cfg(feature = "client")]
+pub mod wallet;
+#[cfg(feature = "client")]
+pub mod transaction;
+#[cfg(feature = "client")]
+pub mod client;
+
+#[cfg(not(feature = "client"))]
 impl Address {
     pub fn zero() -> Self { Address([0u8; 20]) }
     pub fn is_zero(&self) -> bool { self.0.iter().all(|&b| b == 0) }
     pub fn from_bytes(bytes: [u8; 20]) -> Self { Address(bytes) }
 }
 
+#[cfg(not(feature = "client"))]
 impl core::fmt::Display for Address {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         use bech32::{ToBase32, Variant};
@@ -37,6 +56,7 @@ impl core::fmt::Display for Address {
 }
 
 // --- Host Functions ---
+#[cfg(not(feature = "client"))]
 #[link(wasm_import_module = "lumina")]
 extern "C" {
     #[link_name = "read_state"]
@@ -58,6 +78,7 @@ extern "C" {
     fn host_get_input(ptr: *mut u8);
 }
 
+#[cfg(not(feature = "client"))]
 pub mod storage {
     use super::*;
     pub fn read<T: serde::de::DeserializeOwned>(key: impl AsRef<str>) -> Option<T> {
@@ -75,25 +96,30 @@ pub mod storage {
     }
 }
 
+#[cfg(not(feature = "client"))]
 pub fn get_caller() -> Address {
     let mut addr = [0u8; 20];
     unsafe { host_get_caller(addr.as_mut_ptr()) };
     Address(addr)
 }
 
+#[cfg(not(feature = "client"))]
 pub fn log(msg: &str) {
     unsafe { host_log(msg.as_ptr(), msg.len()) };
 }
 
+#[cfg(not(feature = "client"))]
 pub fn set_output(data: impl AsRef<[u8]>) {
     let bytes = data.as_ref();
     unsafe { host_set_output(bytes.as_ptr(), bytes.len()) };
 }
 
+#[cfg(not(feature = "client"))]
 pub fn get_input(ptr: *mut u8) {
     unsafe { host_get_input(ptr) };
 }
 
+#[cfg(not(feature = "client"))]
 pub fn emit_event(name: &str, data: &[(&str, &str)]) {
     let mut attr_str = String::new();
     for (i, (key, val)) in data.iter().enumerate() {
@@ -141,5 +167,75 @@ impl<'a> core::fmt::Write for Cursor<'a> {
         self.buf[self.pos..self.pos+len].copy_from_slice(&bytes[..len]);
         self.pos += len;
         Ok(())
+    }
+}
+
+// --- Client SDK Tests ---
+#[cfg(all(test, feature = "client"))]
+mod client_sdk_tests {
+    use crate::wallet::Wallet;
+    use crate::transaction::TxBuilder;
+    use crate::client::LuminaClient;
+    use lumina_primitives::Address;
+    use axum::{routing::post, Router, Json};
+
+    #[test]
+    fn test_wallet_and_builder() {
+        let wallet = Wallet::new_random();
+        let mnemonic = "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about";
+        let wallet_derived1 = Wallet::from_mnemonic(mnemonic, 0).unwrap();
+        let wallet_derived2 = Wallet::from_mnemonic(mnemonic, 0).unwrap();
+        assert_eq!(wallet_derived1.address(), wallet_derived2.address());
+
+        let to = Address::from_bytes([2u8; 20]);
+        let tx = TxBuilder::new(wallet.address(), to, 1000)
+            .nonce(1)
+            .fee(10)
+            .build();
+
+        let signed_tx = wallet.sign_transaction(tx);
+        assert!(signed_tx.verify());
+    }
+
+    #[tokio::test]
+    async fn test_lumina_client_rpc() {
+        // Start a mock Axum RPC server
+        let app = Router::new().route("/rpc", post(|Json(payload): Json<serde_json::Value>| async move {
+            let method = payload.get("method").and_then(|m| m.as_str()).unwrap();
+            let id = payload.get("id").cloned().unwrap_or(serde_json::Value::Null);
+
+            let result = match method {
+                "lum_getLatestBlockHeight" => serde_json::json!(42),
+                "lum_getBalance" => serde_json::json!({
+                    "address": "lumina1qpv9uqpv9uqpv9uqpv9uqpv9uqpv9uqpv9u",
+                    "balance": "999999",
+                    "staked": "5000",
+                    "nonce": 1
+                }),
+                _ => serde_json::json!(null),
+            };
+
+            Json(serde_json::json!({
+                "jsonrpc": "2.0",
+                "result": result,
+                "error": null,
+                "id": id
+            }))
+        }));
+
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+
+        tokio::spawn(async move {
+            axum::serve(listener, app).await.unwrap();
+        });
+
+        let client = LuminaClient::new(&format!("http://{}", addr), Some("test_key".to_string())).unwrap();
+
+        let height = client.get_latest_block_height().await.unwrap();
+        assert_eq!(height, 42);
+
+        let balance = client.get_balance(&Address::from_bytes([1u8; 20])).await.unwrap();
+        assert_eq!(balance, 999999);
     }
 }
