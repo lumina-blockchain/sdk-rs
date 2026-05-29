@@ -36,6 +36,9 @@ pub mod transaction;
 pub mod client;
 
 #[cfg(not(feature = "client"))]
+pub mod standards;
+
+#[cfg(not(feature = "client"))]
 impl Address {
     pub fn zero() -> Self { Address([0u8; 20]) }
     pub fn is_zero(&self) -> bool { self.0.iter().all(|&b| b == 0) }
