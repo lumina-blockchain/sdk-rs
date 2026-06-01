@@ -11,6 +11,9 @@ pub mod lts20;
 pub mod lts721;
 
 #[cfg(not(feature = "client"))]
+pub mod lts1155;
+
+#[cfg(not(feature = "client"))]
 pub mod access_control;
 
 #[cfg(not(feature = "client"))]
