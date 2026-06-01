@@ -54,7 +54,7 @@ impl Lts721 {
         storage::write(&Self::key_balance_of(to), &(balance + 1));
 
         crate::emit_event("Transfer", &[
-            ("from", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqvqqsqp"),
+            ("from", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4fdvjl"),
             ("to", &to.to_string()),
             ("token_id", &token_id.to_string()),
         ]);
@@ -74,7 +74,7 @@ impl Lts721 {
 
         crate::emit_event("Transfer", &[
             ("from", &owner.to_string()),
-            ("to", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqvqqsqp"),
+            ("to", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4fdvjl"),
             ("token_id", &token_id.to_string()),
         ]);
     }

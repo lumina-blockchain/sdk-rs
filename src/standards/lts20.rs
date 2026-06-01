@@ -34,7 +34,7 @@ impl Lts20 {
         storage::write(&Self::key_balance(to), &(balance + amount));
 
         crate::emit_event("Transfer", &[
-            ("from", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqvqqsqp"),
+            ("from", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4fdvjl"),
             ("to", &to.to_string()),
             ("amount", &amount.to_string()),
         ]);
@@ -51,7 +51,7 @@ impl Lts20 {
 
         crate::emit_event("Transfer", &[
             ("from", &from.to_string()),
-            ("to", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqvqqsqp"),
+            ("to", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4fdvjl"),
             ("amount", &amount.to_string()),
         ]);
     }

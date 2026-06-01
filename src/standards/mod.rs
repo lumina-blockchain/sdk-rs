@@ -18,3 +18,7 @@ pub mod access_control;
 
 #[cfg(not(feature = "client"))]
 pub mod reentrancy_guard;
+
+#[cfg(not(feature = "client"))]
+pub mod safemath;
+
