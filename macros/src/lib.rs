@@ -6,6 +6,93 @@ use syn::{parse_macro_input, ItemMod, ItemFn};
 #[proc_macro_attribute]
 pub fn lumina_contract(_attr: TokenStream, item: TokenStream) -> TokenStream {
     let input = parse_macro_input!(item as ItemMod);
+    
+    // --- ABI EXTRACTION LOGIC ---
+    let mut abi_functions = Vec::new();
+
+    if let Some((_, ref items)) = input.content {
+        for item in items {
+            if let syn::Item::Fn(ref item_fn) = item {
+                let mut function_type = None;
+                for attr in &item_fn.attrs {
+                    if attr.path().is_ident("init") {
+                        function_type = Some("init");
+                    } else if attr.path().is_ident("endpoint") {
+                        function_type = Some("endpoint");
+                    } else if attr.path().is_ident("view") {
+                        function_type = Some("view");
+                    }
+                }
+
+                if let Some(f_type) = function_type {
+                    let name = item_fn.sig.ident.to_string();
+                    
+                    // Extract doc comments
+                    let mut docs = Vec::new();
+                    for attr in &item_fn.attrs {
+                        if attr.path().is_ident("doc") {
+                            if let syn::Meta::NameValue(syn::MetaNameValue { value: syn::Expr::Lit(syn::ExprLit { lit: syn::Lit::Str(lit_str), .. }), .. }) = &attr.meta {
+                                docs.push(lit_str.value().trim().to_string());
+                            }
+                        }
+                    }
+                    let description = docs.join(" ");
+
+                    // Extract inputs (arguments)
+                    let mut inputs = Vec::new();
+                    for fn_arg in &item_fn.sig.inputs {
+                        if let syn::FnArg::Typed(pat_type) = fn_arg {
+                            let arg_name = if let syn::Pat::Ident(pat_ident) = &*pat_type.pat {
+                                pat_ident.ident.to_string()
+                            } else {
+                                "arg".to_string()
+                            };
+                            
+                            let ty = &pat_type.ty;
+                            let type_str = quote! { #ty }.to_string().replace(" ", "");
+                            
+                            inputs.push(serde_json::json!({
+                                "name": arg_name,
+                                "type": type_str
+                            }));
+                        }
+                    }
+
+                    // Extract outputs (return type)
+                    let mut outputs = Vec::new();
+                    if let syn::ReturnType::Type(_, ty) = &item_fn.sig.output {
+                        let type_str = quote! { #ty }.to_string().replace(" ", "");
+                        if type_str != "()" {
+                            outputs.push(serde_json::json!({
+                                "type": type_str
+                            }));
+                        }
+                    }
+
+                    abi_functions.push(serde_json::json!({
+                        "name": name,
+                        "type": f_type,
+                        "description": description,
+                        "inputs": inputs,
+                        "outputs": outputs
+                    }));
+                }
+            }
+        }
+    }
+
+    let abi_json = serde_json::json!({
+        "contract": "Lumina Smart Contract",
+        "version": "1.2.0",
+        "language": "Rust",
+        "wasm_target": "wasm32-unknown-unknown",
+        "functions": abi_functions
+    });
+
+    if let Ok(abi_str) = serde_json::to_string_pretty(&abi_json) {
+        let _ = std::fs::write("abi.json", abi_str);
+    }
+
     let expanded = quote! { #input };
     TokenStream::from(expanded)
 }

@@ -23,9 +23,9 @@ wee_alloc = { version = "0.4", default-features = false }
 # Client-only optional dependencies
 lumina-crypto = { path = "../crates/crypto", optional = true }
 lumina-primitives = { path = "../crates/primitives", optional = true }
-reqwest = { workspace = true, optional = true }
-tokio = { workspace = true, optional = true }
+reqwest = { version = "0.12", features = ["json"], optional = true }
+tokio = { version = "1", features = ["full"], optional = true }
 
 [dev-dependencies]
-tokio = { workspace = true, features = ["full"] }
-axum = { workspace = true }
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.7", features = ["ws"] }

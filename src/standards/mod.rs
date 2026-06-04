@@ -22,3 +22,19 @@ pub mod reentrancy_guard;
 #[cfg(not(feature = "client"))]
 pub mod safemath;
 
+// --- Security Standards ---
+
+#[cfg(not(feature = "client"))]
+pub mod rate_limiter;
+
+#[cfg(not(feature = "client"))]
+pub mod multisig;
+
+#[cfg(not(feature = "client"))]
+pub mod timelock;
+
+#[cfg(not(feature = "client"))]
+pub mod supply_cap;
+
+#[cfg(not(feature = "client"))]
+pub mod emergency;
