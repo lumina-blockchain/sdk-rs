@@ -86,7 +86,7 @@ pub mod storage {
     use super::*;
     pub fn read<T: serde::de::DeserializeOwned>(key: impl AsRef<str>) -> Option<T> {
         let key_str = key.as_ref();
-        let mut buffer = [0u8; 1024]; // Buffer lebih besar untuk data kompleks
+        let mut buffer = [0u8; 1024]; // Larger buffer for complex data
         let len = unsafe { host_storage_read(key_str.as_ptr(), key_str.len(), buffer.as_mut_ptr(), buffer.len()) };
         if len == 0 { return None; }
         serde_json::from_slice(&buffer[..len as usize]).ok()

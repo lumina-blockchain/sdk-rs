@@ -1,19 +1,19 @@
 //! Supply Cap — Lumina Security Standard
 //!
-//! Pembatasan supply cap otomatis yang terintegrasi dengan LTS-20.
-//! Memastikan total supply token tidak pernah bisa melebihi batas yang ditentukan,
-//! bahkan oleh owner sekalipun.
+//! Automatic supply cap restriction integrated with LTS-20.
+//! Ensures total token supply can never exceed the specified limit,
+//! even by the owner.
 //!
-//! # Contoh penggunaan:
+//! # Usage Example:
 //! ```rust
 //! #[init]
 //! pub fn initialize() {
-//!     SupplyCap::initialize(1_000_000_000 * 10u128.pow(18)); // 1 Miliar max
+//!     SupplyCap::initialize(1_000_000_000 * 10u128.pow(18)); // 1 Billion max
 //! }
 //!
 //! #[endpoint]
 //! pub fn mint(to: Address, amount: u128) {
-//!     SupplyCap::check_mint(amount); // Akan gagal jika melebihi cap
+//!     SupplyCap::check_mint(amount); // Will fail if exceeds cap
 //!     Lts20::mint(&to, amount);
 //! }
 //! ```
@@ -26,11 +26,11 @@ impl SupplyCap {
     pub const MAX_SUPPLY_KEY: &'static str = "supply_cap:max";
     pub const CAP_LOCKED_KEY: &'static str = "supply_cap:locked";
 
-    /// Inisialisasi supply cap.
-    /// Setelah diinisialisasi, cap bisa dikunci secara permanen agar tidak bisa diubah.
+    /// Initialize supply cap.
+    /// After initialization, cap can be permanently locked so it cannot be changed.
     ///
     /// # Arguments
-    /// * `max_supply` - Supply maksimum yang diizinkan (dalam unit terkecil)
+    /// * `max_supply` - Maximum allowed supply (in smallest unit)
     pub fn initialize(max_supply: u128) {
         assert!(max_supply > 0, "SupplyCap: max supply must be > 0");
         storage::write(Self::MAX_SUPPLY_KEY, &max_supply);
@@ -41,21 +41,21 @@ impl SupplyCap {
         ]);
     }
 
-    /// Mendapatkan supply cap saat ini.
+    /// Get current supply cap.
     pub fn max_supply() -> u128 {
         storage::read(Self::MAX_SUPPLY_KEY).unwrap_or(0)
     }
 
-    /// Memeriksa apakah supply cap sudah dikunci secara permanen.
+    /// Check if supply cap is permanently locked.
     pub fn is_locked() -> bool {
         storage::read(Self::CAP_LOCKED_KEY).unwrap_or(false)
     }
 
-    /// Memeriksa apakah minting sejumlah `amount` akan melebihi cap.
-    /// Menggunakan total supply dari LTS-20 standard.
+    /// Check if minting `amount` will exceed the cap.
+    /// Uses total supply from LTS-20 standard.
     ///
     /// # Arguments
-    /// * `amount` - Jumlah token yang akan di-mint
+    /// * `amount` - Number of tokens to mint
     pub fn check_mint(amount: u128) {
         let max = Self::max_supply();
         assert!(max > 0, "SupplyCap: not initialized");
@@ -73,7 +73,7 @@ impl SupplyCap {
         );
     }
 
-    /// Memeriksa berapa banyak token yang masih bisa di-mint sebelum mencapai cap.
+    /// Check how many tokens can still be minted before reaching cap.
     pub fn remaining_mintable() -> u128 {
         let max = Self::max_supply();
         let current: u128 = storage::read(
@@ -83,9 +83,9 @@ impl SupplyCap {
         if current >= max { 0 } else { max - current }
     }
 
-    /// Mengunci supply cap secara PERMANEN.
-    /// Setelah dikunci, cap tidak bisa diubah lagi oleh siapa pun, termasuk owner.
-    /// Ini memberikan jaminan kepada investor bahwa inflasi terbatas.
+    /// Lock supply cap PERMANENTLY.
+    /// Once locked, cap cannot be changed by anyone, including owner.
+    /// This guarantees investors limited inflation.
     pub fn lock_permanently() {
         super::ownable::Ownable::assert_only_owner();
         assert!(!Self::is_locked(), "SupplyCap: already locked");
@@ -98,17 +98,17 @@ impl SupplyCap {
         ]);
     }
 
-    /// Mengubah supply cap (hanya jika belum dikunci).
-    /// Hanya bisa dipanggil oleh owner kontrak.
+    /// Update supply cap (only if not yet locked).
+    /// Only callable by contract owner.
     ///
     /// # Arguments
-    /// * `new_max` - Supply cap baru
+    /// * `new_max` - New supply cap
     pub fn update_cap(new_max: u128) {
         super::ownable::Ownable::assert_only_owner();
         assert!(!Self::is_locked(), "SupplyCap: cap is permanently locked");
         assert!(new_max > 0, "SupplyCap: new cap must be > 0");
 
-        // Cap baru harus >= total supply saat ini (tidak boleh menurunkan di bawah yang sudah ter-mint)
+        // New cap must be >= current total supply (can't drop below what's already minted)
         let current_supply: u128 = storage::read(
             super::lts20::Lts20::TOTAL_SUPPLY_KEY
         ).unwrap_or(0);

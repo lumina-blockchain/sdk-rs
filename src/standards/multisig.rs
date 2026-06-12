@@ -1,28 +1,28 @@
 //! Multisig — Lumina Security Standard
 //!
-//! Implementasi multi-signature approval untuk operasi sensitif.
-//! Membutuhkan persetujuan dari sejumlah minimum penandatangan (threshold)
-//! sebelum operasi dapat dieksekusi.
+//! Multi-signature approval implementation for sensitive operations.
+//! Requires approval from a minimum number of signers (threshold)
+//! before an operation can be executed.
 //!
-//! # Contoh penggunaan:
+//! # Usage Example:
 //! ```rust
 //! #[init]
 //! pub fn initialize() {
 //!     let signers = vec![addr1, addr2, addr3];
-//!     Multisig::initialize(&signers, 2); // 2 dari 3 harus setuju
+//!     Multisig::initialize(&signers, 2); // 2 of 3 must agree
 //! }
 //!
 //! #[endpoint]
 //! pub fn propose_mint(to: Address, amount: u128) {
 //!     let proposal_id = Multisig::propose(&get_caller(), "mint_tokens");
-//!     // Simpan data proposal di storage kontrak
+//!     // Store proposal data in contract storage
 //! }
 //!
 //! #[endpoint]
 //! pub fn approve_mint(proposal_id: u64) {
 //!     Multisig::approve(&get_caller(), proposal_id);
 //!     if Multisig::is_approved(proposal_id) {
-//!         // Eksekusi operasi mint
+//!         // Execute mint operation
 //!     }
 //! }
 //! ```
@@ -36,41 +36,41 @@ impl Multisig {
     pub const SIGNER_COUNT_KEY: &'static str = "multisig:signer_count";
     pub const PROPOSAL_COUNTER_KEY: &'static str = "multisig:proposal_counter";
 
-    /// Storage key untuk memeriksa apakah alamat adalah penandatangan
+    /// Storage key to check whether address is a signer
     fn key_is_signer(addr: &Address) -> String {
         format!("multisig:signer:{}", addr)
     }
 
-    /// Storage key untuk jumlah approval pada proposal tertentu
+    /// Storage key for approval count on specific proposal
     fn key_approval_count(proposal_id: u64) -> String {
         format!("multisig:approvals:{}", proposal_id)
     }
 
-    /// Storage key untuk memeriksa apakah signer sudah approve proposal tertentu
+    /// Storage key to check if signer has approved a specific proposal
     fn key_has_approved(proposal_id: u64, signer: &Address) -> String {
         format!("multisig:approved:{}:{}", proposal_id, signer)
     }
 
-    /// Storage key untuk status proposal (0=pending, 1=executed, 2=cancelled)
+    /// Storage key for proposal status (0=pending, 1=executed, 2=cancelled)
     fn key_proposal_status(proposal_id: u64) -> String {
         format!("multisig:status:{}", proposal_id)
     }
 
-    /// Storage key untuk deskripsi proposal
+    /// Storage key for proposal description
     fn key_proposal_description(proposal_id: u64) -> String {
         format!("multisig:desc:{}", proposal_id)
     }
 
-    /// Storage key untuk proposer
+    /// Storage key for proposer
     fn key_proposal_proposer(proposal_id: u64) -> String {
         format!("multisig:proposer:{}", proposal_id)
     }
 
-    /// Inisialisasi multisig dengan daftar penandatangan dan jumlah minimum approval.
+    /// Initialize multisig with list of signers and minimum approval threshold.
     ///
     /// # Arguments
-    /// * `signers` - Daftar alamat penandatangan
-    /// * `threshold` - Jumlah minimum approval yang diperlukan
+    /// * `signers` - List of signer addresses
+    /// * `threshold` - Minimum approvals required
     pub fn initialize(signers: &[Address], threshold: u64) {
         assert!(signers.len() >= 2, "Multisig: need at least 2 signers");
         assert!(threshold >= 1, "Multisig: threshold must be >= 1");
@@ -94,27 +94,27 @@ impl Multisig {
         ]);
     }
 
-    /// Memeriksa apakah alamat adalah penandatangan terdaftar.
+    /// Check if address is a registered signer.
     pub fn is_signer(addr: &Address) -> bool {
         storage::read(&Self::key_is_signer(addr)).unwrap_or(false)
     }
 
-    /// Assert bahwa pemanggil adalah penandatangan terdaftar.
+    /// Assert that caller is a registered signer.
     pub fn assert_only_signer() {
         let caller = crate::get_caller();
         assert!(Self::is_signer(&caller), "Multisig: caller is not a signer");
     }
 
-    /// Membaca threshold saat ini.
+    /// Get current threshold.
     pub fn threshold() -> u64 {
         storage::read(Self::THRESHOLD_KEY).unwrap_or(1)
     }
 
-    /// Membuat proposal baru. Mengembalikan ID proposal.
+    /// Create new proposal. Returns proposal ID.
     ///
     /// # Arguments
-    /// * `proposer` - Alamat yang mengajukan proposal
-    /// * `description` - Deskripsi proposal
+    /// * `proposer` - Address submitting the proposal
+    /// * `description` - Proposal description
     pub fn propose(proposer: &Address, description: &str) -> u64 {
         assert!(Self::is_signer(proposer), "Multisig: proposer is not a signer");
 
@@ -123,7 +123,7 @@ impl Multisig {
 
         storage::write(Self::PROPOSAL_COUNTER_KEY, &proposal_id);
         storage::write(&Self::key_proposal_status(proposal_id), &0u64); // Pending
-        storage::write(&Self::key_approval_count(proposal_id), &1u64); // Proposer otomatis approve
+        storage::write(&Self::key_approval_count(proposal_id), &1u64); // Proposer automatically approves
         storage::write(&Self::key_has_approved(proposal_id, proposer), &true);
         storage::write(&Self::key_proposal_description(proposal_id), &description.to_string());
         storage::write(&Self::key_proposal_proposer(proposal_id), proposer);
@@ -137,11 +137,11 @@ impl Multisig {
         proposal_id
     }
 
-    /// Menyetujui proposal tertentu.
+    /// Approve a specific proposal.
     ///
     /// # Arguments
-    /// * `signer` - Alamat penandatangan yang menyetujui
-    /// * `proposal_id` - ID proposal yang disetujui
+    /// * `signer` - Signer address approving
+    /// * `proposal_id` - ID of proposal being approved
     pub fn approve(signer: &Address, proposal_id: u64) {
         assert!(Self::is_signer(signer), "Multisig: caller is not a signer");
 
@@ -163,14 +163,14 @@ impl Multisig {
         ]);
     }
 
-    /// Memeriksa apakah proposal telah mencapai threshold approval.
+    /// Check whether proposal has reached approval threshold.
     pub fn is_approved(proposal_id: u64) -> bool {
         let count: u64 = storage::read(&Self::key_approval_count(proposal_id)).unwrap_or(0);
         count >= Self::threshold()
     }
 
-    /// Menandai proposal sebagai telah dieksekusi.
-    /// Hanya bisa dipanggil setelah proposal disetujui.
+    /// Mark proposal as executed.
+    /// Can only be called after proposal is approved.
     pub fn mark_executed(proposal_id: u64) {
         assert!(Self::is_approved(proposal_id), "Multisig: proposal not yet approved");
         storage::write(&Self::key_proposal_status(proposal_id), &1u64);
@@ -180,7 +180,7 @@ impl Multisig {
         ]);
     }
 
-    /// Membatalkan proposal. Hanya bisa dipanggil oleh proposer asli.
+    /// Cancel proposal. Can only be called by original proposer.
     pub fn cancel(caller: &Address, proposal_id: u64) {
         let proposer: Option<Address> = storage::read(&Self::key_proposal_proposer(proposal_id));
         assert!(proposer.is_some(), "Multisig: proposal does not exist");

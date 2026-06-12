@@ -1,14 +1,14 @@
 //! Rate Limiter — Lumina Security Standard
 //!
-//! Membatasi frekuensi pemanggilan fungsi per alamat dalam jendela waktu tertentu.
-//! Berguna untuk mencegah spam/DDoS attack pada smart contract.
+//! Limits frequency of function calls per address within a certain time window.
+//! Useful to prevent spam/DDoS attacks on smart contracts.
 //!
-//! # Contoh penggunaan:
+//! # Usage Example:
 //! ```rust
 //! #[endpoint]
 //! pub fn claim_reward() {
-//!     RateLimiter::check(&get_caller(), "claim", 10, 3600); // Max 10x per jam
-//!     // ... logika claim ...
+//!     RateLimiter::check(&get_caller(), "claim", 10, 3600); // Max 10x per hour
+//!     // ... claim logic ...
 //! }
 //! ```
 
@@ -17,24 +17,24 @@ use crate::{Address, String, storage, format, ToString};
 pub struct RateLimiter;
 
 impl RateLimiter {
-    /// Storage key untuk menghitung jumlah pemanggilan
+    /// Storage key for counting call number
     fn key_call_count(addr: &Address, action: &str) -> String {
         format!("ratelimit:count:{}:{}", addr, action)
     }
 
-    /// Storage key untuk menyimpan timestamp window awal
+    /// Storage key to store initial window timestamp
     fn key_window_start(addr: &Address, action: &str) -> String {
         format!("ratelimit:window:{}:{}", addr, action)
     }
 
-    /// Memeriksa apakah alamat masih dalam batas rate limit.
-    /// Menggunakan block-based window karena WASM tidak memiliki akses ke system clock.
+    /// Check whether address is still within rate limit.
+    /// Uses block‑based window because WASM does not have access to system clock.
     ///
     /// # Arguments
-    /// * `caller` - Alamat pemanggil
-    /// * `action` - Nama aksi yang dibatasi (misal: "transfer", "claim")
-    /// * `max_calls` - Jumlah maksimum pemanggilan dalam satu window
-    /// * `window_blocks` - Ukuran window dalam jumlah blok (misal: 100 blok ≈ 100 detik)
+    /// * `caller` - Caller address
+    /// * `action` - Name of action to limit (e.g. "transfer", "claim")
+    /// * `max_calls` - Max calls per window
+    /// * `window_blocks` - Window size in blocks (e.g., 100 blocks ≈ 100 seconds)
     pub fn check(caller: &Address, action: &str, max_calls: u64, _window_blocks: u64) {
         let count_key = Self::key_call_count(caller, action);
         let window_key = Self::key_window_start(caller, action);
@@ -42,15 +42,15 @@ impl RateLimiter {
         let current_count: u64 = storage::read(&count_key).unwrap_or(0);
         let window_start: u64 = storage::read(&window_key).unwrap_or(0);
 
-        // Gunakan counter sederhana yang di-reset secara manual
-        // Jika window_start == 0, ini adalah pemanggilan pertama
+        // Use simple counter that is reset manually
+        // If window_start == 0, this is first call
         if window_start == 0 {
-            storage::write(&window_key, &1u64); // Mark window sebagai aktif
+            storage::write(&window_key, &1u64); // Mark window as active
             storage::write(&count_key, &1u64);
             return;
         }
 
-        // Cek apakah sudah melebihi batas
+        // Check whether limit is exceeded
         assert!(
             current_count < max_calls,
             "RateLimiter: rate limit exceeded for action"
@@ -60,8 +60,8 @@ impl RateLimiter {
         storage::write(&count_key, &(current_count + 1));
     }
 
-    /// Reset counter untuk alamat tertentu (hanya bisa dipanggil oleh owner kontrak).
-    /// Berguna untuk admin yang ingin mereset limit pengguna.
+    /// Reset counter for specific address (only callable by contract owner).
+    /// Useful for admin to reset user limits.
     pub fn reset(caller: &Address, action: &str) {
         super::ownable::Ownable::assert_only_owner();
         let count_key = Self::key_call_count(caller, action);
@@ -75,8 +75,8 @@ impl RateLimiter {
         ]);
     }
 
-    /// Reset counter secara global untuk semua pengguna pada aksi tertentu.
-    /// Hanya bisa dipanggil oleh owner kontrak.
+    /// Globally reset counter for all users on a specific action.
+    /// Only callable by contract owner.
     pub fn reset_global(action: &str) {
         super::ownable::Ownable::assert_only_owner();
 
@@ -85,7 +85,7 @@ impl RateLimiter {
         ]);
     }
 
-    /// Membaca jumlah pemanggilan saat ini untuk alamat dan aksi tertentu.
+    /// Reads current call count for specific address and action.
     pub fn get_call_count(caller: &Address, action: &str) -> u64 {
         storage::read(&Self::key_call_count(caller, action)).unwrap_or(0)
     }

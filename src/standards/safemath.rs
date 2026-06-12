@@ -1,27 +1,27 @@
 //! SafeMath & Common Math Helpers
 //!
-//! Modul ini menyediakan operasi matematika aman (`safe_add`, `safe_sub`, `safe_mul`, `safe_div`, dll.)
-//! untuk tipe data integer (terutama `u128` dan `u64`) yang mencegah overflow, underflow, atau pembagian dengan nol.
-//! Jika terjadi kondisi tidak valid, fungsi akan memicu panic untuk membatalkan eksekusi kontrak pintar (revert).
+//! This module provides safe math operations (`safe_add`, `safe_sub`, `safe_mul`, `safe_div`, etc.)
+//! for integer types (especially `u128` and `u64`) that prevent overflow, underflow, or division by zero.
+//! If an invalid condition occurs, the function will panic to abort smart contract execution (revert).
 
-/// Trait untuk operasi matematika aman yang melakukan panic jika terjadi overflow, underflow, atau pembagian dengan nol.
+/// Trait for safe math operations that panic if overflow, underflow, or division by zero occurs.
 pub trait SafeMath: Sized {
-    /// Menambahkan dua bilangan dengan proteksi terhadap overflow.
+    /// Add two numbers with overflow protection.
     fn safe_add(self, other: Self) -> Self;
 
-    /// Mengurangkan dua bilangan dengan proteksi terhadap underflow.
+    /// Subtract two numbers with underflow protection.
     fn safe_sub(self, other: Self) -> Self;
 
-    /// Mengalikan dua bilangan dengan proteksi terhadap overflow.
+    /// Multiply two numbers with overflow protection.
     fn safe_mul(self, other: Self) -> Self;
 
-    /// Membagi dua bilangan dengan proteksi terhadap pembagian dengan nol.
+    /// Divide two numbers with division by zero protection.
     fn safe_div(self, other: Self) -> Self;
 
-    /// Menghitung sisa hasil bagi dengan proteksi terhadap pembagian dengan nol.
+    /// Calculate remainder with division by zero protection.
     fn safe_mod(self, other: Self) -> Self;
 
-    /// Menghitung eksponensial (self pangkat exp) dengan proteksi terhadap overflow.
+    /// Calculate exponentiation (self raised to exp) with overflow protection.
     fn safe_pow(self, exp: u32) -> Self;
 }
 
@@ -65,7 +65,7 @@ macro_rules! impl_safe_math {
 
 impl_safe_math!(u8, u16, u32, u64, u128, usize, i8, i16, i32, i64, i128, isize);
 
-/// Melakukan perkalian dan pembagian terukur `(val * nom) / denom` dengan proteksi overflow intermediate.
+/// Perform scaled multiplication and division `(val * nom) / denom` with intermediate overflow protection.
 #[inline]
 pub fn safe_mul_div(val: u128, nom: u128, denom: u128) -> u128 {
     assert!(denom != 0, "SafeMath: division by zero in mul_div");
@@ -73,44 +73,44 @@ pub fn safe_mul_div(val: u128, nom: u128, denom: u128) -> u128 {
     prod / denom
 }
 
-/// Menghitung persentase berdasarkan Basis Points (1 bps = 0.01% atau 100% = 10.000 bps).
-/// Rumus: `(value * bps) / 10_000`
+/// Calculate percentage based on Basis Points (1 bps = 0.01% or 100% = 10,000 bps).
+/// Formula: `(value * bps) / 10_000`
 #[inline]
 pub fn safe_percentage(value: u128, bps: u128) -> u128 {
     safe_mul_div(value, bps, 10_000)
 }
 
-/// Menghitung nilai rata-rata dari dua bilangan `u128` tanpa resiko overflow.
+/// Calculate average of two `u128` numbers without overflow risk.
 #[inline]
 pub fn safe_average_u128(a: u128, b: u128) -> u128 {
     (a & b) + ((a ^ b) >> 1)
 }
 
-/// Menghitung nilai rata-rata dari dua bilangan `u64` tanpa resiko overflow.
+/// Calculate average of two `u64` numbers without overflow risk.
 #[inline]
 pub fn safe_average_u64(a: u64, b: u64) -> u64 {
     (a & b) + ((a ^ b) >> 1)
 }
 
-/// Mengembalikan nilai terkecil antara dua bilangan `u128`.
+/// Returns the smaller of two `u128` numbers.
 #[inline]
 pub fn min_u128(a: u128, b: u128) -> u128 {
     if a < b { a } else { b }
 }
 
-/// Mengembalikan nilai terbesar antara dua bilangan `u128`.
+/// Returns the larger of two `u128` numbers.
 #[inline]
 pub fn max_u128(a: u128, b: u128) -> u128 {
     if a > b { a } else { b }
 }
 
-/// Mengembalikan nilai terkecil antara dua bilangan `u64`.
+/// Returns the smaller of two `u64` numbers.
 #[inline]
 pub fn min_u64(a: u64, b: u64) -> u64 {
     if a < b { a } else { b }
 }
 
-/// Mengembalikan nilai terbesar antara dua bilangan `u64`.
+/// Returns the larger of two `u64` numbers.
 #[inline]
 pub fn max_u64(a: u64, b: u64) -> u64 {
     if a > b { a } else { b }
@@ -190,7 +190,7 @@ mod tests {
     #[test]
     fn test_mul_div_and_percentage() {
         assert_eq!(safe_mul_div(100, 50, 2), 2500);
-        assert_eq!(safe_percentage(1000, 250), 25); // 2.5% dari 1000 = 25
+        assert_eq!(safe_percentage(1000, 250), 25); // 2.5% of 1000 = 25
     }
 
     #[test]
