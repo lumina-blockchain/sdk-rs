@@ -140,6 +140,18 @@ impl LuminaClient {
         Ok(block)
     }
 
+    /// Mengambil informasi detail transaksi berdasarkan hash.
+    pub async fn get_transaction_by_hash(&self, hash: &str) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+        let tx: serde_json::Value = self.call_rpc("lum_getTransactionByHash", vec![hash]).await?;
+        Ok(tx)
+    }
+
+    /// Menjalankan pencarian global di node.
+    pub async fn global_search(&self, query: &str) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
+        let res: serde_json::Value = self.call_rpc("lum_globalSearch", vec![query]).await?;
+        Ok(res)
+    }
+
     /// Mengambil daftar seluruh validator beserta stake dan statusnya.
     pub async fn get_validators(&self) -> Result<serde_json::Value, Box<dyn std::error::Error>> {
         let res: serde_json::Value = self.call_rpc("lum_getValidators", serde_json::Value::Array(vec![])).await?;

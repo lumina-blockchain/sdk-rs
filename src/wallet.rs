@@ -16,6 +16,14 @@ impl Wallet {
         Self { keypair, address }
     }
 
+    /// Membuat wallet baru dari mnemonic acak pada index derivasi 0.
+    pub fn new_random_with_mnemonic() -> Result<(Self, String), Box<dyn std::error::Error>> {
+        let (keypair, mnemonic) = KeyPair::generate_with_mnemonic()?;
+        let pubkey = keypair.public_key_bytes();
+        let address = Address::from_public_key(&pubkey);
+        Ok((Self { keypair, address }, mnemonic))
+    }
+
     /// Memulihkan wallet dari 12/24 kata sandi Mnemonic (BIP-39/SLIP-0010).
     pub fn from_mnemonic(mnemonic: &str, index: u32) -> Result<Self, Box<dyn std::error::Error>> {
         let keypair = KeyPair::from_mnemonic(mnemonic, index)?;
