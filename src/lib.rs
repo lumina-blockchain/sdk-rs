@@ -49,8 +49,11 @@ impl Address {
 impl core::fmt::Display for Address {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         use bech32::{ToBase32, Variant};
+        // Baca prefix aktif dari runtime global (diset via genesis.json).
+        // Fallback ke "lumina" jika genesis belum diinisialisasi (misal saat test kontrak).
+        let prefix = lumina_primitives::address::get_address_prefix();
         let encoded = bech32::encode(
-            "lumina",
+            prefix,
             self.0.to_base32(),
             Variant::Bech32m,
         ).map_err(|_| core::fmt::Error)?;
@@ -210,7 +213,7 @@ mod client_sdk_tests {
             let result = match method {
                 "lum_getLatestBlockHeight" => serde_json::json!(42),
                 "lum_getBalance" => serde_json::json!({
-                    "address": "lumina1qpv9uqpv9uqpv9uqpv9uqpv9uqpv9uqpv9u",
+                    "address": "lum1qpv9uqpv9uqpv9uqpv9uqpv9uqpv9uqpv9ux8l4",
                     "balance": "999999",
                     "staked": "5000",
                     "nonce": 1

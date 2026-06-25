@@ -63,7 +63,7 @@ impl Lts1155 {
 
         crate::emit_event("TransferSingle", &[
             ("operator", &crate::get_caller().to_string()),
-            ("from", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4fdvjl"),
+            ("from", &Address::zero().to_string()),
             ("to", &to.to_string()),
             ("id", &token_id.to_string()),
             ("value", &amount.to_string()),
@@ -104,7 +104,7 @@ impl Lts1155 {
 
         crate::emit_event("TransferBatch", &[
             ("operator", &crate::get_caller().to_string()),
-            ("from", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4fdvjl"),
+            ("from", &Address::zero().to_string()),
             ("to", &to.to_string()),
             ("ids", &ids_str),
             ("values", &values_str),
@@ -121,7 +121,7 @@ impl Lts1155 {
         crate::emit_event("TransferSingle", &[
             ("operator", &crate::get_caller().to_string()),
             ("from", &from.to_string()),
-            ("to", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4fdvjl"),
+            ("to", &Address::zero().to_string()),
             ("id", &token_id.to_string()),
             ("value", &amount.to_string()),
         ]);
@@ -153,7 +153,7 @@ impl Lts1155 {
         crate::emit_event("TransferBatch", &[
             ("operator", &crate::get_caller().to_string()),
             ("from", &from.to_string()),
-            ("to", "lumina1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq4fdvjl"),
+            ("to", &Address::zero().to_string()),
             ("ids", &ids_str),
             ("values", &values_str),
         ]);
