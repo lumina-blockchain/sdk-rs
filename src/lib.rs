@@ -49,9 +49,18 @@ impl Address {
 impl core::fmt::Display for Address {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
         use bech32::{ToBase32, Variant};
-        // Baca prefix aktif dari runtime global (diset via genesis.json).
-        // Fallback ke "lumina" jika genesis belum diinisialisasi (misal saat test kontrak).
-        let prefix = lumina_primitives::address::get_address_prefix();
+        // Read address prefix from the node runtime via host function.
+        // Falls back to "lumina" if the host doesn't expose the import
+        // (e.g. during unit tests or offline tooling).
+        let prefix = {
+            let mut buf = [0u8; 16];
+            let len = unsafe { host_get_address_prefix(buf.as_mut_ptr(), buf.len()) };
+            if len == 0 || len > buf.len() {
+                "lumina"
+            } else {
+                core::str::from_utf8(&buf[..len]).unwrap_or("lumina")
+            }
+        };
         let encoded = bech32::encode(
             prefix,
             self.0.to_base32(),
@@ -67,21 +76,27 @@ impl core::fmt::Display for Address {
 extern "C" {
     #[link_name = "read_state"]
     fn host_storage_read(key_ptr: *const u8, key_len: usize, val_ptr: *mut u8, val_max: usize) -> u32;
-    
+
     #[link_name = "write_state"]
     fn host_storage_write(key_ptr: *const u8, key_len: usize, val_ptr: *const u8, val_len: usize);
-    
+
     #[link_name = "get_caller"]
     fn host_get_caller(ptr: *mut u8);
-    
+
     #[link_name = "log"]
     fn host_log(ptr: *const u8, len: usize);
-    
+
     #[link_name = "set_output"]
     fn host_set_output(ptr: *const u8, len: usize);
 
     #[link_name = "get_input"]
     fn host_get_input(ptr: *mut u8);
+
+    /// Host-provided address prefix (e.g. "lumina", "lum", "big").
+    /// Returns the number of bytes written into `buf`.
+    /// The runtime injects this from genesis.json at contract execution time.
+    #[link_name = "get_address_prefix"]
+    fn host_get_address_prefix(buf: *mut u8, max_len: usize) -> usize;
 }
 
 #[cfg(not(feature = "client"))]
