@@ -52,15 +52,14 @@ impl core::fmt::Display for Address {
         // Read address prefix from the node runtime via host function.
         // Falls back to "lumina" if the host doesn't expose the import
         // (e.g. during unit tests or offline tooling).
-        let prefix = {
-            let mut buf = [0u8; 16];
-            let len = unsafe { host_get_address_prefix(buf.as_mut_ptr(), buf.len()) };
-            if len == 0 || len > buf.len() {
-                "lumina"
-            } else {
-                core::str::from_utf8(&buf[..len]).unwrap_or("lumina")
-            }
+        let mut prefix_buf = [0u8; 16];
+        let prefix_len = unsafe { host_get_address_prefix(prefix_buf.as_mut_ptr(), prefix_buf.len()) };
+        let prefix = if prefix_len == 0 || prefix_len > prefix_buf.len() {
+            "lumina"
+        } else {
+            core::str::from_utf8(&prefix_buf[..prefix_len]).unwrap_or("lumina")
         };
+
         let encoded = bech32::encode(
             prefix,
             self.0.to_base32(),
